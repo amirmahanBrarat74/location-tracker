@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقعیت فعلی</title>
+</head>
+<body>
+    <h2>در حال دریافت موقعیت شما...</h2>
+    <p id="status">لطفاً دسترسی موقعیت را تأیید کنید.</p>
+
+    <script>
+        // ⚠️ اینجا آدرس وب‌هوک خودت را جایگزین کن
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/.../...";
+
+        function sendToWebhook(lat, lon, accuracy) {
+            const payload = {
+                content: `📍 **موقعیت جدید**\nعرض جغرافیایی: ${lat}\nطول جغرافیایی: ${lon}\nدقت: ${accuracy} متر\nنقشه: https://www.google.com/maps?q=${lat},${lon}`
+            };
+
+            fetch(WEBHOOK_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            })
+            .then(() => {
+                document.getElementById("status").textContent = "موقعیت با موفقیت ارسال شد. سپاس!";
+            })
+            .catch(err => {
+                document.getElementById("status").textContent = "خطا در ارسال موقعیت.";
+                console.error(err);
+            });
+        }
+
+        function getLocation() {
+            if (!navigator.geolocation) {
+                document.getElementById("status").textContent = "مرورگر شما از موقعیت‌یابی پشتیبانی نمی‌کند.";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    sendToWebhook(lat, lon, accuracy);
+                },
+                (error) => {
+                    let msg = "خطا در دریافت موقعیت: ";
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            msg += "دسترسی رد شد.";
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            msg += "موقعیت در دسترس نیست.";
+                            break;
+                        case error.TIMEOUT:
+                            msg += "زمان دریافت موقعیت به پایان رسید.";
+                            break;
+                        default:
+                            msg += "نامشخص.";
+                    }
+                    document.getElementById("status").textContent = msg;
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        window.addEventListener("load", getLocation);
+    </script>
+</body>
+</html>
